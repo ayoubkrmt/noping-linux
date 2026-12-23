@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# Play a game through NoPing. Steam games need nothing: connect in NoPing, then start the game.
+#
+#   noping-game COMMAND...   start a game that is not from Steam
+#   noping-game attach       take over a Steam game that is already running (its new connections only)
+#   noping-game status       what goes through NoPing right now
+#   noping-game off | on     stop capturing, until switched on again
+#
+# If anything here fails the game still starts, on the normal internet.
+# A native Linux game needs its Windows name: NOPING_EXE=game.exe noping-game %command%
+ctl() { env -u LD_LIBRARY_PATH -u LD_PRELOAD /usr/bin/python3 -I /usr/local/libexec/noping-helper/ctl.py "$@"; }
+[[ -n ${NOPING_CTL:-} ]] && ctl() { env -u LD_LIBRARY_PATH -u LD_PRELOAD /usr/bin/python3 -I "$NOPING_CTL" "$@"; }
+case ${1:-} in
+  ''|-h|--help) sed -n '2,11p' "$0"; exit ;;
+  attach|status|off|on) (($# == 1)) && { ctl "$1"; exit; } ;;
+esac
+# a process group of its own, so that only this game is captured
+unit=noping-game-$$.scope
+env -u LD_LIBRARY_PATH -u LD_PRELOAD busctl --user -q call org.freedesktop.systemd1 /org/freedesktop/systemd1 \
+  org.freedesktop.systemd1.Manager StartTransientUnit 'ssa(sv)a(sa(sv))' "$unit" fail 1 PIDs au 1 $$ 0 >&2
+for _ in {1..40}; do read -r cg </proc/$$/cgroup; [[ $cg == *"/$unit" ]] && break; sleep 0.05; done
+# Steam's launch wrapper would move the game on to yet another group (app-steam-app...), out of our sight
+if [[ $cg == *"/$unit" ]]; then ctl capture "${cg#0::}" >&2 && unset STEAM_LAUNCH_WRAPPER_SCOPE; else echo "noping-game: could not separate the game; normal internet" >&2; fi
+exec "$@"

@@ -1,0 +1,10 @@
+# NoPing itself, your login, logs and the Wine prefix: never commit these
+/state*/
+/build/
+*.exe
+*.dll
+*.log
+# written by shim/build.sh
+/shim/nfapi.def
+/shim/stubs.inc
+__pycache__/
