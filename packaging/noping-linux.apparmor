@@ -1,0 +1,10 @@
+# Ubuntu lets only named programs create the kind of sandbox NoPing runs in (user namespaces). This names
+# noping-linux; it restricts nothing. Steam and Flatpak come with the same kind of rule.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile noping-linux @LIB@/{noping-linux,noping.sh} flags=(unconfined) {
+  userns,
+
+  include if exists <local/noping-linux>
+}

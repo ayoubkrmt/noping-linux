@@ -4,7 +4,7 @@
 # usage: real.sh EXE
 h=$(readlink -f "$(dirname "$0")/.."); exe=${1:-PathOfExileSteam.exe}; T=$(mktemp -d); export NOPING_CONTROL=$T/ctl
 trap 'kill $(jobs -p) $hold 2>/dev/null; rm -rf "$T"' EXIT
-n=$(pgrep -u "$USER" -f "^bash /.*/noping.sh run" | tail -1); [[ -n $n ]] || { echo "NoPing is not running"; exit 1; }
+n=$(pgrep -u "$USER" -f "bash /.*/noping.sh run" | tail -1); [[ -n $n ]] || { echo "NoPing is not running"; exit 1; }
 nsenter -t "$n" -U -n --preserve-credentials python3 -I "$h/broker.py" "$T/broker" </dev/null &
 pasta --config-net --no-map-gw -t none -u none -T none -U none -q -- sleep 45.4750 </dev/null 2>/dev/null &
 for _ in {1..30}; do sleep 0.1; hold=$(pgrep -u "$USER" -f "^sleep 45.4750"); [[ -n $hold ]] && break; done

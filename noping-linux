@@ -95,6 +95,6 @@ case ${1:-open} in
     [[ $state == */noping-linux && -d $state ]] || fail "nothing to remove"
     q="Delete NoPing, your sign-in and its settings from this PC?"
     if [[ -t 0 ]]; then read -rp "$q [y/N] " a; [[ $a == [yY]* ]] || exit 1; else box question --text="$q" || exit 1; fi
-    app kill >/dev/null; sleep 1; rm -rf -- "$state"; echo "removed; the program itself: sudo dnf remove noping-linux" ;;
+    app kill >/dev/null; sleep 1; rm -rf -- "$state"; echo "removed. The program itself is removed like any other package (or with: sudo ./install.sh --remove)" ;;
   *) sed -n '2,10p' "$self" ;;
 esac

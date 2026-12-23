@@ -1,8 +1,8 @@
-# Built by packaging/build-rpm.sh. nfapi.dll and idle.exe are Windows programs, compiled from shim/ by shim/build.sh.
+# Built by packaging/build.sh. nfapi.dll and idle.exe are Windows programs, compiled from shim/ by shim/build.sh.
 %global debug_package %{nil}
 %global __os_install_post %{nil}
 Name:           noping-linux
-Version:        0.1.0
+Version:        0.1.1
 Release:        1
 Summary:        Send your Steam games through NoPing (unofficial)
 License:        MIT

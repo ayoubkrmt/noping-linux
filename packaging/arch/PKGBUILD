@@ -1,0 +1,29 @@
+# Maintainer: ayoubkrmt
+# Needs the multilib repository (/etc/pacman.conf), like Steam. Build and install: makepkg -si
+pkgname=noping-linux-bin
+pkgver=0.1.1
+pkgrel=1
+pkgdesc="Send your Steam games through NoPing (unofficial)"
+arch=(x86_64)
+url="https://github.com/ayoubkrmt/noping-linux"
+license=(MIT)
+depends=(bash bubblewrap passt nftables iproute2 python systemd polkit procps-ng zenity curl tar gzip xdg-utils xdg-user-dirs mesa
+  glibc freetype2 fontconfig gnutls dbus libx11 libxext libxcursor libxi libxrandr libxrender libxfixes libxinerama
+  libxcomposite libxxf86vm libglvnd vulkan-icd-loader
+  # NoPing's installer is a 32-bit program
+  lib32-glibc lib32-freetype2 lib32-fontconfig lib32-gnutls lib32-dbus lib32-libx11 lib32-libxext lib32-libxcursor lib32-libxi
+  lib32-libxrandr lib32-libxrender lib32-libxfixes lib32-libxinerama lib32-libxcomposite lib32-libxxf86vm lib32-libglvnd
+  lib32-vulkan-icd-loader)
+provides=(noping-linux)
+conflicts=(noping-linux)
+install=noping-linux.install
+options=(!strip !debug)
+source=("$url/releases/download/v$pkgver/noping-linux-$pkgver-linux-x86_64.tar.gz")
+sha256sums=(be6dfe6be4d1fba3dbdde976edd189f874bc7f5ba07e2413a7a61129540e3b8a)
+
+package() {
+  cd "noping-linux-$pkgver"
+  DESTDIR="$pkgdir" PREFIX=/usr ./install.sh
+  install -Dm644 LICENSE* -t "$pkgdir/usr/share/licenses/$pkgname/"
+  install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname/"
+}

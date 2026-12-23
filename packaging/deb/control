@@ -1,0 +1,13 @@
+Package: noping-linux
+Version: @VERSION@
+Architecture: amd64
+Maintainer: ayoubkrmt <24393735+ayoubkrmt@users.noreply.github.com>
+Section: net
+Priority: optional
+Homepage: https://github.com/ayoubkrmt/noping-linux
+Depends: bash, bubblewrap, passt, nftables, iproute2, python3 (>= 3.11), libc6 (>= 2.38), systemd, dbus-user-session, pkexec, procps, zenity, curl, tar, gzip, xdg-utils, xdg-user-dirs,
+ @LIBS@
+Description: Send your Steam games through NoPing (unofficial)
+ Runs the Windows program NoPing under Wine and sends the Windows games you
+ play through Steam and Proton to it. Unofficial: not made, checked or approved
+ by NoPing. You need a NoPing account and its Windows installer.

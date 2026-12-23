@@ -2,6 +2,7 @@
 # Tests the helper in throwaway networks with made-up addresses. No root, no internet, no NoPing.
 # usage: run.sh [PART...]   parts: launch two steam attach wine off   default: all, side by side
 here=$(readlink -f "$(dirname "$0")")
+PATH=$PATH:/usr/sbin:/sbin  # Debian keeps nft there, outside the normal search path
 if [[ ${1:-} != inside ]]; then
   parts=("$@"); (($#)) || parts=(launch two steam attach wine off); D=$(mktemp -d); trap 'rm -rf "$D"' EXIT; pid=(); bad=0
   for p in "${parts[@]}"; do unshare -U --map-user="$(id -u)" --map-group="$(id -g)" --keep-caps -n -m "$0" inside "$p" >"$D/$p" 2>&1 </dev/null & pid+=($!); done

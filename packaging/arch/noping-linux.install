@@ -1,0 +1,9 @@
+post_upgrade() {
+  # an update takes effect now, unless a game is using the helper (its firewall table exists only then)
+  nft list table ip noping >/dev/null 2>&1 || systemctl try-restart 'noping-helper@*.service' || :
+}
+pre_remove() {
+  systemctl stop 'noping-helper@*.service' || :
+  rm -f /etc/systemd/system/multi-user.target.wants/noping-helper@*.service
+}
+post_remove() { rm -rf /var/lib/noping-helper; }

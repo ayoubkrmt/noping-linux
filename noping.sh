@@ -47,7 +47,7 @@ use_library() {
 # out, and the gateway address does not lead to this PC's localhost.
 isolate() {
   [[ -n ${NOPING_NETNS:-} ]] && return
-  command -v pasta >/dev/null || die "'pasta' not found: sudo dnf install passt"
+  command -v pasta >/dev/null || die "'pasta' not found: install the package passt"
   # Sign-in links are opened from out here: inside the namespace we look like root, which browsers
   # refuse.
   mkdir -p "$SBX_HOME" "$STATE/run"
@@ -55,7 +55,8 @@ isolate() {
   trap 'stop_url_bridge' EXIT
   start_url_bridge
   local rc=0
-  NOPING_NETNS=1 pasta --config-net --no-map-gw -t none -u none -T none -U none -q -- "$self" "$@" || rc=$?
+  # started through bash: Ubuntu's AppArmor rules let pasta start programs from /usr/bin only
+  NOPING_NETNS=1 pasta --config-net --no-map-gw -t none -u none -T none -U none -q -- "$(command -v bash)" "$self" "$@" || rc=$?
   exit $rc
 }
 

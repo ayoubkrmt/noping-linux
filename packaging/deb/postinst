@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] && [ -d /run/systemd/system ] || exit 0
+[ ! -d /sys/kernel/security/apparmor ] || apparmor_parser -r -T -W /etc/apparmor.d/noping-linux || :
+systemctl daemon-reload || :
+# an update takes effect now, unless a game is using the helper (its firewall table exists only then)
+nft list table ip noping >/dev/null 2>&1 || systemctl try-restart 'noping-helper@*.service' || :

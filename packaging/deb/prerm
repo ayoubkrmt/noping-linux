@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+[ "$1" = remove ] || exit 0
+[ -d /run/systemd/system ] && systemctl stop 'noping-helper@*.service' || :
+[ -d /sys/kernel/security/apparmor ] && apparmor_parser -R /etc/apparmor.d/noping-linux 2>/dev/null || :
+rm -f /etc/systemd/system/multi-user.target.wants/noping-helper@*.service
