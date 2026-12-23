@@ -1,0 +1,22 @@
+[Unit]
+Description=Sends the games of user %i through NoPing
+After=network.target
+
+[Service]
+User=%i
+ExecStart=@LIB@/helper/relay.py --control /run/noping-helper/control.sock --state /var/lib/noping-helper
+ExecStopPost=@LIB@/helper/relay.py --cleanup
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+RuntimeDirectory=noping-helper
+RuntimeDirectoryMode=0700
+StateDirectory=noping-helper
+Restart=on-failure
+RestartSec=2
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

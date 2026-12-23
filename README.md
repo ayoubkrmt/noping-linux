@@ -18,70 +18,51 @@ Tested on one PC: Fedora 45, GNOME, GE-Proton11-17, NoPing 4.2.61.62, December 2
 | TCP and UDP from a Windows test program | works: seen from NoPing's address instead of the home address |
 | IPv6 | not supported, stays on the normal internet |
 
-## Requirements
-
-- A Linux system with systemd, cgroup v2, nftables and an X display (XWayland is fine). Python 3.11 or newer.
-- **Steam as a normal package**, not Flatpak or Snap, with its files in `~/.local/share/Steam`.
-- **[GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom#installation)** in `~/.local/share/Steam/compatibilitytools.d`. NoPing runs with its Wine. Your games can use any Proton version.
-- A NoPing account, and the Windows installer from [noping.com](https://noping.com).
-- About 3 GB of disk space.
-
-Fedora:
-
-```bash
-sudo dnf install git bubblewrap passt nftables iproute python3 curl
-```
-
-Debian and Ubuntu (not tested):
-
-```bash
-sudo apt install git bubblewrap passt nftables iproute2 python3 python3-venv curl
-```
-
 ## Install
 
-Put the folder where it can stay: the helper remembers its place.
+**Fedora (45, 64-bit):**
+
+1. Download NoPing for Windows from [noping.com](https://noping.com). Leave the file in Downloads.
+2. Download `noping-linux-…x86_64.rpm` from [Releases](https://github.com/ayoubkrmt/noping-linux/releases/latest) and open it, or run:
+
+   ```bash
+   sudo dnf install ./Downloads/noping-linux-*.x86_64.rpm
+   ```
+
+3. Open **NoPing Linux** from your app menu. The first time, it
+   - downloads [GE-Proton](https://github.com/GloriousEggroll/proton-ge-custom) (600 MB) if Steam does not have it yet,
+   - asks for your password once, to switch on the helper,
+   - finds NoPing's installer in Downloads and opens it. Click through it.
+
+Your games need **Steam as a normal package**, not Flatpak or Snap. NoPing takes about 1.5 GB in your home folder.
+
+**Other systems (not tested):** you need systemd, cgroup v2, nftables, bubblewrap, pasta (package `passt`), Python 3.11, zenity, polkit, curl and the 32-bit libraries Steam also uses. Then:
 
 ```bash
-git clone https://github.com/ayoubkrmt/noping-linux.git
-cd noping-linux
-
-# 1. Build the capture library (downloads the Zig compiler into build/)
-shim/build.sh
-
-# 2. Install NoPing into its own Windows folder. Click through its installer.
-#    If its last page offers to launch NoPing, untick that: it has to be started as shown below.
-./noping.sh install ~/Downloads/NoPingSetupV4.exe
-
-# 3. Install the helper as a system service (the only part that goes outside this folder)
-sudo helper/install.sh "$USER"
+git clone https://github.com/ayoubkrmt/noping-linux.git && cd noping-linux
+shim/build.sh && sudo ./install.sh
 ```
 
 ## Play
 
-1. Start NoPing: `./start-noping.sh`. The first time, sign in; the sign-in page opens in your normal browser.
+1. Open **NoPing Linux**. Sign in the first time; the sign-in page opens in your normal browser.
 2. In NoPing, pick your game and connect.
 3. Start the game from Steam. It is picked up by itself.
 
 **The order matters:** connect in NoPing first, then start the game. A game that is already running is left alone, because its address would change in the middle of a session.
 
-Check it:
-
-```bash
-noping-game status
-```
-
-This lists the game's connections. `-> NoPing` means NoPing carries it. `-> normal internet` means it does not, with the reason.
+To check it, right-click the app's icon and choose **What goes through NoPing**, or run `noping-game status`. `-> NoPing` means NoPing carries that connection. `-> normal internet` means it does not, with the reason.
 
 ### Commands
 
 | Command | |
 |---|---|
+| `noping-linux` | open NoPing |
+| `noping-linux stop` | close NoPing, also when it hangs |
 | `noping-game status` | what goes through NoPing right now |
 | `noping-game off` / `on` | stop or resume capturing. To compare your ping, switch and restart the game |
 | `noping-game COMMAND...` | start a game that is not from Steam (Lutris, Heroic...) |
 | `noping-game attach` | take over a Steam game that is already running, new connections only |
-| `./noping.sh kill` | stop NoPing if it hangs |
 
 NoPing recognises games by their Windows program name. For a native Linux game, give it that name: `NOPING_EXE=game.exe noping-game COMMAND...`
 
@@ -89,30 +70,23 @@ NoPing recognises games by their Windows program name. For a native Linux game, 
 
 | You see | Do this |
 |---|---|
-| `NoPing running: no` | Start it with `./start-noping.sh`; it does not start with the PC. If it is open but still says `no` after a minute, run `./noping.sh kill` and start it again. That happened in 1 of 4 test starts. |
+| `NoPing running: no` | Open NoPing Linux. If it is open but still says `no` after a minute, run `noping-linux stop` and open it again. That happened in 1 of 4 test starts. |
 | `Connected in NoPing for: nothing` | Pick the game in NoPing and connect. |
 | `... was started before NoPing was connected` | Restart the game. |
 | `normal internet (not carried by NoPing)` | NoPing itself chose not to carry that connection. |
-| `the helper is not running` | `sudo systemctl restart noping-helper`, then look at `journalctl -u noping-helper` |
-| `GE-Proton not found` | Install GE-Proton for Steam. Fedora's own Wine 11.23 hangs while setting up. |
-| `Failed to start command or shell: Permission denied` | On Fedora, SELinux blocks this in special folders such as `~/.cache`. Use a normal folder in your home directory. |
-| You moved the folder | Run `sudo helper/install.sh "$USER"` again. |
+| `the helper is not running` | Open NoPing Linux, it offers to switch the helper on. Details: `journalctl -u 'noping-helper@*'` |
+| NoPing does not open | Look in `~/.local/share/noping-linux/logs/app.log` |
 
-Do not restart or reinstall the helper while a game is running: that cuts the game's connections.
-
-If NoPing or the helper stops, the connections it was carrying drop, and new ones use the normal internet.
+If NoPing or the helper stops, the connections it was carrying drop, and new ones use the normal internet. Only one user at a time can use it on a PC.
 
 ## Update and remove
 
+Install a newer package the same way, with your games closed. To remove everything:
+
 ```bash
-# update, with NoPing and your games closed
-git pull && shim/build.sh && sudo helper/install.sh "$USER"
-
-# remove the helper
-sudo helper/install.sh --remove
+noping-linux remove            # NoPing, your sign-in and its settings, in your home folder
+sudo dnf remove noping-linux   # the program
 ```
-
-Then delete the folder. That also removes NoPing and your sign-in.
 
 ## How it works
 
@@ -128,34 +102,40 @@ shim/ (nfapi.dll)     tells NoPing: "PathOfExileSteam.exe wants to reach 203.0.1
 NoPing                decides, and sends it through its servers
 ```
 
+- **The app** (`noping-linux`): the first-run setup, then starts NoPing.
 - **NoPing in a sandbox** (`noping.sh`, `scripts/`): Wine inside bubblewrap. It cannot see your home directory. It has its own network, so it cannot reach services on your PC's localhost either.
 - **The library** (`shim/`): on Windows, NoPing talks to its network driver through `nfapi.dll`. Wine is told, with its normal override setting, to use the one built here. It reports your game's connections to NoPing in the same way, and carries out what NoPing answers.
-- **The helper** (`helper/`): runs as your user with one extra right, `CAP_NET_ADMIN`. Its firewall rules exist only while a captured game runs. Local and private addresses, and the game's files, are never touched.
+- **The helper** (`helper/`, service `noping-helper@<your user ID>`): runs as your user with one extra right, `CAP_NET_ADMIN`. Its firewall rules exist only while a captured game runs. Local and private addresses, and the game's files, are never touched.
 - **Automatic pick-up:** every half second the helper looks for newly started Steam games, and takes one in when NoPing is connected for its program name.
 
 ### What it does with NoPing's software
 
 - NoPing's files are not changed, and none of them are in this repository. `shim/exports.txt` only lists the function names of `nfapi.dll`, so that NoPing finds them.
 - It does not touch NoPing's account, payment or trial checks. You need a valid NoPing account.
-- Nothing is hidden from NoPing. The library writes a log to `C:\NoPingShim\shim.log` in NoPing's Windows folder (`state/home/pfx/drive_c`).
+- Nothing is hidden from NoPing. The library writes a log to `C:\NoPingShim\shim.log` in NoPing's Windows folder (`~/.local/share/noping-linux/home/pfx/drive_c`).
 
-Do not share the `state/` folder: it holds your NoPing sign-in. Logs can hold the addresses you connected to.
+Do not share the folder `~/.local/share/noping-linux`: it holds your NoPing sign-in. Logs can hold the addresses you connected to.
 
-## Tests
+## Build and test
 
 ```bash
-shim/test/run.sh      # the library against a fake NoPing, no internet needed
-helper/test/run.sh    # the helper in throwaway networks: no root, no NoPing, about 20 seconds
+shim/build.sh                # the capture library (downloads the Zig compiler into build/)
+packaging/build-rpm.sh       # the Fedora package, into build/ (uses podman if rpmbuild is not installed)
+
+shim/test/run.sh             # the library against a fake NoPing, no internet needed
+helper/test/run.sh           # the helper in throwaway networks: no root, no NoPing, about 20 seconds
 
 # a Windows program through Steam's real launch chain; needs NoPing connected to Path of Exile
 helper/test/wine.sh PathOfExileSteam.exe auto
 ```
 
-The last one asks api.ipify.org and Google's STUN server which address they see. It does not print your home address.
+The last one asks api.ipify.org and Google's STUN server which address they see. It does not print your home address. `./noping-linux` also runs straight from this folder, once the helper is installed.
 
 ## Notes for developers
 
 - NoPing decides by program name. Its rules arrive through `nf_setRulesEx`; for Path of Exile they name `pathofexile.exe` and `pathofexilesteam.exe`. TCP is redirected to a proxy inside NoPing, UDP packets are handed to it one by one.
+- NoPing's installer is a 32-bit program, so Wine needs the 32-bit system libraries; the package brings them.
+- SELinux on Fedora does not let `pasta` start programs from special folders such as `~/.cache`.
 - Replacing `nfapi.dll` in NoPing's folder does not work: its updater restores the original. The Wine override leaves the file alone.
 - Wine opens connections in `wineserver`, and the game may hold one only much later. Path of Exile 2 does this. The relay waits up to about 0.1 s for the real owner, then assumes the program NoPing is connected for in that game's group.
 - `steam-launch-wrapper` moves a game to its own cgroup (`app-steam-app<ID>-<pid>.scope`). `noping-game` turns that off for the games it starts, otherwise they would escape the capture.

@@ -8,10 +8,10 @@
 #
 # If anything here fails the game still starts, on the normal internet.
 # A native Linux game needs its Windows name: NOPING_EXE=game.exe noping-game %command%
-ctl() { env -u LD_LIBRARY_PATH -u LD_PRELOAD /usr/bin/python3 -I /usr/local/libexec/noping-helper/ctl.py "$@"; }
-[[ -n ${NOPING_CTL:-} ]] && ctl() { env -u LD_LIBRARY_PATH -u LD_PRELOAD /usr/bin/python3 -I "$NOPING_CTL" "$@"; }
+self=$(readlink -f "$0")
+ctl() { env -u LD_LIBRARY_PATH -u LD_PRELOAD /usr/bin/python3 -I "${self%/*}/ctl.py" "$@"; }
 case ${1:-} in
-  ''|-h|--help) sed -n '2,11p' "$0"; exit ;;
+  ''|-h|--help) sed -n '2,10p' "$self"; exit ;;
   attach|status|off|on) (($# == 1)) && { ctl "$1"; exit; } ;;
 esac
 # a process group of its own, so that only this game is captured

@@ -8,7 +8,7 @@ if [[ ${1:-} != inside ]]; then
   for i in "${!parts[@]}"; do wait "${pid[i]}" || bad=1; echo "#### ${parts[i]}"; cat "$D/${parts[i]}"; done
   ((bad)) && { echo "SOME FAILED"; exit 1; }; echo "ALL PASSED"; exit
 fi
-h=$here/..; T=$(mktemp -d); export NOPING_CONTROL=$T/ctl NOPING_CTL=$h/ctl.py NOPING_TEST_APPID=$$; fail=0
+h=$here/..; T=$(mktemp -d); export NOPING_CONTROL=$T/ctl NOPING_TEST_APPID=$$; fail=0
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$T"' EXIT
 unshare -n sleep 1000 & srv=$!; sleep 0.4
 ip link set lo up; ip link add v0 type veth peer name v1 netns $srv; ip link set v0 up

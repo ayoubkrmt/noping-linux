@@ -1,0 +1,100 @@
+#!/usr/bin/bash
+# NoPing on Linux. Opens NoPing, and sets everything up the first time.
+#
+#   noping-linux                open NoPing
+#   noping-linux status         what goes through NoPing right now
+#   noping-linux stop           close NoPing, also when it hangs
+#   noping-linux setup [FILE]   install NoPing (again) from its Windows installer
+#   noping-linux remove         delete NoPing, your sign-in and its settings from your home folder
+#
+# Everything NoPing writes is in ~/.local/share/noping-linux.
+set -uo pipefail
+self=$(readlink -f "$0"); here=${self%/*}
+export EXITLAG_STATE=${EXITLAG_STATE:-$HOME/.local/share/noping-linux}
+state=$EXITLAG_STATE; log=$state/logs/app.log; title="NoPing Linux"
+ge=GE-Proton11-17-x86_64; ge_size=598770705
+ge_url=https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-17/$ge.tar.gz
+ge_sha=2647ad987bfb49c8a1c86214a1b8c2b09e7d37247717bbd0a57001c0d5970ff4867991c081cc25ff83e2b53d8effc36d144ae45608e7ddf6a62c366776124016
+
+box() { local kind=$1; shift; zenity "--$kind" --title="$title" --width=440 "$@" 2>/dev/null; }
+fail() { echo "noping-linux: $1" >&2; [[ -t 2 ]] || box error --no-markup --text="$1"; exit 1; }
+app() { "$here/noping.sh" "$@"; }
+
+get_wine() {
+  [[ -n $(app wine) ]] && return
+  box question --ok-label=Download --cancel-label=Cancel --text="NoPing needs GE-Proton, a version of Wine, to run on Linux. It was not found on this PC.\n\nDownload it now? (600 MB)" || exit 1
+  local t=$state/wine.new; rm -rf "$t"; mkdir -p "$t" "$state/wine"
+  (
+    trap '' PIPE
+    curl -fsSL --retry 3 -o "$t/ge.tar.gz" "$ge_url" & c=$!
+    while kill -0 $c 2>/dev/null; do
+      echo $(($(stat -c %s "$t/ge.tar.gz" 2>/dev/null || echo 0) * 90 / ge_size)) 2>/dev/null || { kill $c; exit 1; }
+      sleep 0.5
+    done
+    wait $c || exit 2
+    echo 92; echo "# Checking the download"
+    echo "$ge_sha  $t/ge.tar.gz" | sha512sum --quiet -c - >&2 || exit 3
+    echo 95; echo "# Unpacking"
+    tar -xzf "$t/ge.tar.gz" -C "$t" && mv "$t/$ge" "$state/wine/" || exit 4
+    echo 100
+  ) | box progress --auto-close --text="Downloading GE-Proton"
+  local rc=("${PIPESTATUS[@]}"); rm -rf "$t"
+  ((rc[1] == 0 || rc[0] == 0)) || exit 1
+  ((rc[0] == 0)) || fail "GE-Proton could not be downloaded or did not pass the check. Try again later."
+}
+
+# The helper needs one right a normal program does not have, so it is a system service, switched on once.
+get_helper() {
+  local unit=noping-helper@$UID.service
+  systemctl is-active -q "$unit" && return
+  systemctl cat "$unit" >/dev/null 2>&1 || fail "The helper is not installed. Install the package, or run: sudo ./install.sh"
+  pkexec /usr/bin/systemctl enable --now "$unit" || fail "The helper was not switched on, so NoPing cannot reach your games. Open $title again to retry."
+}
+
+get_noping() {
+  local file=${1:-} dl
+  if [[ -z $file ]]; then
+    dl=$(xdg-user-dir DOWNLOAD 2>/dev/null); [[ -n $dl && $dl != "$HOME" ]] || dl=$HOME/Downloads
+    file=$(find "$dl" -maxdepth 1 -iname 'noping*setup*.exe' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-)
+    if [[ -n $file ]]; then
+      box question --no-markup --ok-label=Install --cancel-label="Choose another file" --text="Install NoPing from this file?
+
+$file
+
+NoPing's own installer opens next." || file=
+    elif ! box question --ok-label="Choose file" --cancel-label="Open noping.com" --text="NoPing is not installed yet.\n\nDownload NoPing for Windows from its website, then choose the downloaded file here."; then
+      xdg-open https://noping.com >/dev/null 2>&1
+      box question --ok-label="Choose file" --cancel-label=Cancel --text="When the download has finished, choose the file." || exit 1
+    fi
+    [[ -n $file ]] || file=$(cd "$dl" 2>/dev/null; box file-selection --file-filter='Windows installer | *.exe *.EXE') || exit 1
+  fi
+  [[ -f $file ]] || fail "File not found: $file"
+  rm -f "$state/home/pfx/drive_c/NoPingShim/shim.log"
+  app install "$file" >"$log" 2>&1
+  app installed || fail "NoPing was not installed. Open $title again to retry."
+}
+
+case ${1:-open} in
+  open|setup)
+    [[ -n ${DISPLAY:-} ]] || fail "No X display found. On a Wayland desktop, XWayland has to be switched on."
+    [[ $(id -u) != 0 ]] || fail "Run this as yourself, not as root."
+    mkdir -p "$state/logs"
+    app running && { [[ -t 1 ]] && echo "NoPing is already open" || box info --timeout=5 --text="NoPing is already open."; exit; }
+    get_wine; get_helper
+    if [[ ${1:-} == setup ]] || ! app installed; then
+      get_noping "${2:-}"
+      # its installer can start NoPing by itself; then it has already been used and closed again
+      [[ -e $state/home/pfx/drive_c/NoPingShim/shim.log ]] && exit
+    fi
+    app run >"$log" 2>&1 || fail "NoPing could not start: $(grep -a '^noping-linux:' "$log" | tail -1 | cut -d' ' -f2-) (details: $log)" ;;
+  status)
+    if [[ -t 1 ]]; then exec "$here/helper/noping-game" status; fi
+    "$here/helper/noping-game" status 2>&1 | box text-info --width=900 --height=460 --font=monospace ;;
+  stop) app kill ;;
+  remove)
+    [[ $state == */noping-linux && -d $state ]] || fail "nothing to remove"
+    q="Delete NoPing, your sign-in and its settings from this PC?"
+    if [[ -t 0 ]]; then read -rp "$q [y/N] " a; [[ $a == [yY]* ]] || exit 1; else box question --text="$q" || exit 1; fi
+    app kill >/dev/null; sleep 1; rm -rf -- "$state"; echo "removed; the program itself: sudo dnf remove noping-linux" ;;
+  *) sed -n '2,10p' "$self" ;;
+esac

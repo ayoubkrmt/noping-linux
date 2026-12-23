@@ -10,20 +10,38 @@
 #   ./noping.sh prefix                  only create the Wine prefix
 #   ./noping.sh selftest                check the sandbox itself (no NoPing needed)
 #
-# Everything lives in this folder (state/ and build/).
+#   ./noping.sh installed | running     exit status only
+#   ./noping.sh wine                    the Wine it uses (GE-Proton), nothing if there is none
+#
+# noping-linux is the friendly way in; it calls this. Everything NoPing writes goes to
+# ~/.local/share/noping-linux (EXITLAG_STATE: another folder, another copy).
 set -euo pipefail
 self=$(readlink -f "$0")
 export EXITLAG_DEPS=${EXITLAG_DEPS:-host}   # common.sh can also use Nix; not tested with NoPing
+export EXITLAG_STATE=${EXITLAG_STATE:-$HOME/.local/share/noping-linux}
 source "$(dirname "$self")/scripts/common.sh"
 report=$STATE/report.txt
-# GE-Proton's Wine if present: Fedora's 11.23 hangs while creating a prefix (2026-12-22).
+dlls=$ROOT/wine-dlls; [[ -d $dlls ]] || dlls=$ROOT/build/wine-dlls   # installed, or a source folder
+# The newest GE-Proton: Steam's, or the one noping-linux downloaded. Fedora's own Wine 11.23 hangs while
+# creating a prefix (2026-12-22).
 if [[ -z ${NOPING_WINE:-} ]]; then
-  for d in "$HOME"/.local/share/Steam/compatibilitytools.d/GE-Proton*/files; do [[ -x $d/bin/wine ]] && NOPING_WINE=$d; done
+  NOPING_WINE=$(for d in "$STATE"/wine/GE-Proton*/files "$HOME"/.local/share/Steam/compatibilitytools.d/GE-Proton*/files; do
+    p=${d%/files}; if [[ -x $d/bin/wine ]]; then printf '%s\t%s\n' "${p##*/}" "$d"; fi; done | sort -V | tail -1 | cut -f2)
 fi
+export NOPING_WINE
 # NoPing brings Microsoft's C++ runtime; Wine's own lacks functions it calls.
-export EXITLAG_EXTRA_ENV="WINEDLLOVERRIDES=mscoree,mshtml=;msvcp140,msvcp140_atomic_wait,vcruntime140,vcruntime140_1=n,b ${EXITLAG_EXTRA_ENV:-}"
-export NOPING_WINE=${NOPING_WINE:-}
-case ${1:-} in install|run|prefix) [[ -n $NOPING_WINE ]] || die "GE-Proton not found: install it for Steam (README, Requirements), or set NOPING_WINE=/usr to use the system's Wine" ;; esac
+overrides="mscoree,mshtml=;msvcp140,msvcp140_atomic_wait,vcruntime140,vcruntime140_1=n,b"
+case ${1:-} in install|run|prefix) [[ -n $NOPING_WINE ]] || die "GE-Proton not found: install it for Steam, or start noping-linux, which downloads it" ;; esac
+
+program() { find "$SBX_HOME/pfx/drive_c" -iname 'noping*.exe' -not -iname '*unins*' -not -iname '*setup*' -printf '%s %P\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-; }
+
+# Wine supplies its own nfapi.dll, through Wine's normal override setting. NoPing's files stay as they are
+# and nothing is hidden from it. NOPING_SHIM=0: without it (NoPing opens, but captures nothing).
+use_library() {
+  [[ ${NOPING_SHIM:-1} != 0 ]] || return 0
+  SBX_SYSTEM+=(--ro-bind "$dlls" /shim-dlls)
+  overrides="$overrides;nfapi=b"; EXITLAG_EXTRA_ENV="${EXITLAG_EXTRA_ENV:-} WINEDLLPATH=/shim-dlls"
+}
 
 # Re-run ourselves inside a private network namespace, once. No host ports are forwarded in or
 # out, and the gateway address does not lead to this PC's localhost.
@@ -78,27 +96,24 @@ case $cmd in
     isolate install "$inst"
     resolve_deps; mkdir -p "$SBX_HOME" "$STATE/logs" "$STATE/run"
     cp -f "$inst" "$SBX_HOME/setup.exe"
-    trap 'rm -f "$SBX_HOME/setup.exe"' EXIT
-    EXITLAG_WINEDEBUG=err+all sbx_run online "wine $IN_HOME/setup.exe; wineserver -w" 2>&1 | tee "$STATE/logs/install-$(date +%H%M%S).log"
+    start_callback; use_library   # the installer can start NoPing itself
+    EXITLAG_WINEDEBUG=err+all sbx_run online "wine $IN_HOME/setup.exe; wineserver -w" 2>&1 | tee "$STATE/logs/install-$(date +%H%M%S).log" || true
+    rm -f "$SBX_HOME/setup.exe"
     write_report ;;
   run)
-    [[ ${NOPING_SHIM:-1} == 0 || -f $ROOT/build/wine-dlls/x86_64-windows/nfapi.dll ]] || die "the capture library is missing: run shim/build.sh first"
+    [[ ${NOPING_SHIM:-1} == 0 || -f $dlls/x86_64-windows/nfapi.dll ]] || die "the capture library is missing: run shim/build.sh first"
     isolate run
     resolve_deps; mkdir -p "$STATE/logs" "$STATE/run"
     [[ -z $(sandbox_pids) ]] || die "already running: $0 kill stops it"
-    exe=$(find "$SBX_HOME/pfx/drive_c" -iname 'noping*.exe' -not -iname '*unins*' -not -iname '*setup*' -printf '%s %P\n' | sort -rn | head -1 | cut -d' ' -f2-)
-    [[ -n $exe ]] || die "NoPing's program was not found: run install first"
+    exe=$(program); [[ -n $exe ]] || die "NoPing's program was not found: run install first"
     echo "starting C:/$exe" >&2
-    start_callback
-    # Wine supplies its own nfapi.dll (build/wine-dlls), through Wine's normal override setting. NoPing's
-    # files stay as they are and nothing is hidden from it. NOPING_SHIM=0: without it (captures nothing).
-    if [[ ${NOPING_SHIM:-1} != 0 ]]; then
-      SBX_SYSTEM+=(--ro-bind "$ROOT/build/wine-dlls" /shim-dlls)
-      EXITLAG_EXTRA_ENV="${EXITLAG_EXTRA_ENV/vcruntime140_1=n,b/vcruntime140_1=n,b;nfapi=b} WINEDLLPATH=/shim-dlls"
-    fi
+    start_callback; use_library
     printf -v q %q "C:/$exe"
     EXITLAG_WINEDEBUG=${NOPING_WINEDEBUG:-err+all} sbx_run online "wine $q; wineserver -w" 2>&1 | tee "$STATE/logs/run-$(date +%H%M%S).log" || true
     write_report ;;
+  installed) [[ -n $(program) ]] ;;
+  running) [[ -n $(sandbox_pids) ]] ;;
+  wine) echo "$NOPING_WINE" ;;
   report) write_report ;;
   selftest)
     isolate selftest
@@ -116,5 +131,5 @@ case $cmd in
     EXITLAG_WINEDEBUG=err+all sbx_run online "wine wineboot -u; wine cmd /c ver; wineserver -w; date +%T" ;;
   kill)
     read -ra p <<<"$(sandbox_pids)"; if ((${#p[@]})); then kill "${p[@]}"; echo stopped; else echo "not running"; fi ;;
-  *) sed -n '2,14p' "$self" ;;
+  *) sed -n '2,18p' "$self" ;;
 esac

@@ -6,7 +6,7 @@ def ask(**q):
     try: s.connect(SOCK)
     except OSError: sys.exit("noping-game: the helper is not running, so games use the normal internet")
     try: s.sendall(json.dumps(q).encode() + b"\n"); return json.loads(s.makefile().readline())
-    except (OSError, ValueError): sys.exit("noping-game: the helper gave no answer (journalctl -u noping-helper)")
+    except (OSError, ValueError): sys.exit("noping-game: the helper gave no answer (journalctl -u 'noping-helper@*')")
 def capture(path):
     r = ask(cmd="capture", cgroup=path)["result"]
     print("noping-game:", "this game's new connections go to NoPing" if r == "ok" else f"normal internet: {r}")

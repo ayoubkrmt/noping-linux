@@ -431,7 +431,7 @@ async def main():
     os._exit(0)
 
 p = argparse.ArgumentParser()
-p.add_argument("--broker"); p.add_argument("--control"); p.add_argument("--state"); p.add_argument("--uid", type=int, default=os.getuid()); p.add_argument("--cleanup", action="store_true")
+p.add_argument("--broker", default=os.path.expanduser("~/.local/share/noping-linux/run/broker.sock")); p.add_argument("--control"); p.add_argument("--state"); p.add_argument("--uid", type=int, default=os.getuid()); p.add_argument("--cleanup", action="store_true")
 p.add_argument("--appid", default=r"\d+", help="only this Steam game (for tests)")
 opt = p.parse_args()
 if opt.cleanup: cleanup(); sys.exit()

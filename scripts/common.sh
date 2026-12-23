@@ -149,7 +149,7 @@ sbx_run() {
     --setenv USER "$(id -un)"
     --setenv WINEPREFIX "$IN_PREFIX"
     --setenv WINEDEBUG "${EXITLAG_WINEDEBUG:--all}"
-    --setenv WINEDLLOVERRIDES "mscoree,mshtml="
+    --setenv WINEDLLOVERRIDES "${overrides:-mscoree,mshtml=}"
     --setenv DISPLAY "$display"
     --setenv LANG C.UTF-8
     --setenv PATH "$IN_HOME/.bin:$SBX_PATH"

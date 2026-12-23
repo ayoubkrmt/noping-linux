@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.ayoubkrmt.noping_linux</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>NoPing Linux</name>
+  <summary>Send your Steam games through NoPing (unofficial)</summary>
+  <developer id="io.github.ayoubkrmt"><name>ayoubkrmt</name></developer>
+  <description>
+    <p>Runs the Windows program NoPing under Wine and sends the Windows games you play through Steam and Proton to it.</p>
+    <p>Unofficial: not made, checked or approved by NoPing. You need a NoPing account and its Windows installer.</p>
+  </description>
+  <launchable type="desktop-id">noping-linux.desktop</launchable>
+  <url type="homepage">https://github.com/ayoubkrmt/noping-linux</url>
+  <url type="bugtracker">https://github.com/ayoubkrmt/noping-linux/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.0" date="2026-12-23"/></releases>
+</component>

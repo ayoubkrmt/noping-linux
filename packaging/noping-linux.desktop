@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=NoPing Linux
+Comment=Send your Steam games through NoPing (unofficial)
+Exec=noping-linux
+Icon=noping-linux
+Terminal=false
+Categories=Network;
+Keywords=ping;latency;lag;game;steam;proton;
+StartupWMClass=noping.exe
+Actions=status;stop;
+
+[Desktop Action status]
+Name=What goes through NoPing
+Exec=noping-linux status
+
+[Desktop Action stop]
+Name=Close NoPing
+Exec=noping-linux stop
