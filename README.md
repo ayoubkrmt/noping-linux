@@ -13,10 +13,9 @@ Tested on one PC: Fedora 45, GNOME, GE-Proton11-17, NoPing 4.2.61.62, December 2
 | | |
 |---|---|
 | Installing NoPing, signing in (with Google too), connecting to a game | works |
-| Path of Exile 2 from Steam, no launch option | works: login and game server are both reached through NoPing |
+| Path of Exile 2 from Steam | works, better ping |
+| Marvel Rivals from Steam | works, better ping |
 | TCP and UDP from a Windows test program | works: seen from NoPing's address instead of the home address |
-| Lower ping | **not measured yet** |
-| Marvel Rivals and other games | not tested |
 | IPv6 | not supported, stays on the normal internet |
 
 ## Requirements
