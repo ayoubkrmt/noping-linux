@@ -37,7 +37,7 @@ Tested with real games on one PC: Fedora 45, GNOME, GE-Proton11-17, NoPing 4.2.6
 
 ## Install
 
-You need a 64-bit PC and **Steam as a normal package**, not Flatpak or Snap. On Ubuntu, the Steam in the App Center is a Snap: use the `.deb` from [steampowered.com](https://store.steampowered.com/about/) instead. NoPing takes about 1.5 GB in your home folder.
+You need a 64-bit PC and **Steam as a normal package**, not Flatpak or Snap. On Ubuntu, the Steam in the App Center is a Snap: use the `.deb` from [steampowered.com](https://store.steampowered.com/about/) instead. NoPing takes about 1.5 GB in your home folder, and close to 3 GB of memory while it starts.
 
 **1. Download NoPing** for Windows from [noping.com](https://noping.com). Leave the file in Downloads.
 
