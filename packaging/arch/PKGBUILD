@@ -19,7 +19,7 @@ conflicts=(noping-linux)
 install=noping-linux.install
 options=(!strip !debug)
 source=("$url/releases/download/v$pkgver/noping-linux-$pkgver-linux-x86_64.tar.gz")
-sha256sums=(d6254877ba06ac4158952a70c34369534c0f42023912c8eda1c6d3bc4fe26b1c)
+sha256sums=(c7d8a9ce63926f1a8b53e0f9ec0036738132530bee685fd0899c03a51dae591f)
 
 package() {
   cd "noping-linux-$pkgver"
